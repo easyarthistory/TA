@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TA 暑假返工日子總覽</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka, Nunito & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- html2canvas & jsPDF for high-fidelity PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    :root {
+      --font-display: 'Fredoka', 'Nunito', 'Noto Sans TC', sans-serif;
+      --font-body: 'Noto Sans TC', 'Nunito', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background-color: #f3f4f6;
+      margin: 0;
+      padding: 0;
+      color: #1f2937;
+    }
+
+    /* Calendar Page Container (16:10-ish A4 Landscape friendly aspect ratio) */
+    .calendar-sheet {
+      position: relative;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12);
+      padding: 28px 34px 24px 34px;
+      box-sizing: border-box;
+    }
+
+    /* Organic background blobs */
+    .sheet-july {
+      background-color: #FCD95B;
+    }
+    .sheet-august {
+      background-color: #C8F1FA;
+    }
+
+    .organic-blob {
+      position: absolute;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.35;
+    }
+
+    .sheet-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    /* Left Vertical Pill Sidebar */
+    .left-pill {
+      width: 96px;
+      min-width: 96px;
+      border-radius: 9999px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 36px 10px 30px 10px;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+    }
+
+    .pill-july {
+      background-color: #C5EEF5;
+      color: #4D3B6B;
+    }
+
+    .pill-august {
+      background-color: #FFFFFF;
+      color: #4D3B6B;
+    }
+
+    .pill-year {
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+      margin-bottom: 10px;
+    }
+
+    .pill-month-num {
+      font-family: var(--font-display);
+      font-size: 4.5rem;
+      font-weight: 700;
+      line-height: 0.95;
+      margin-bottom: 14px;
+    }
+
+    .pill-month-name {
+      font-family: var(--font-display);
+      font-size: 2.1rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      line-height: 1;
+      margin: 0 auto 28px auto;
+      text-transform: uppercase;
+    }
+
+    .pill-zh-title {
+      font-family: var(--font-body);
+      font-size: 1.12rem;
+      font-weight: 700;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      letter-spacing: 0.16em;
+      line-height: 1.25;
+      color: #4D3B6B;
+      margin-top: auto;
+      margin-bottom: 6px;
+    }
+
+    /* Calendar Grid Area */
+    .grid-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .weekday-row {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .weekday-pill {
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #FFFFFF;
+      text-align: center;
+      padding: 8px 6px;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      user-select: none;
+    }
+
+    .weekday-july {
+      background-color: #FB8C52;
+    }
+    .weekday-august {
+      background-color: #169AB0;
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+      flex: 1;
+    }
+
+    .day-card {
+      border-radius: 10px;
+      padding: 8px 9px 10px 9px;
+      min-height: 106px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .day-card.clickable {
+      cursor: pointer;
+    }
+
+    .day-card.clickable:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+    }
+
+    /* Day card color variants */
+    .day-empty-july {
+      background-color: #FBB05F;
+    }
+    .day-holiday-july {
+      background-color: #E880A6;
+    }
+    .day-presummer-july {
+      background-color: #E0E2E5;
+    }
+    .day-work-july {
+      background-color: #FFFFFF;
+    }
+
+    .day-empty-august {
+      background-color: #51BAC7;
+    }
+    .day-holiday-august {
+      background-color: #C57FB8;
+    }
+    .day-presummer-august {
+      background-color: #E0E2E5;
+    }
+    .day-work-august {
+      background-color: #FFFFFF;
+    }
+
+    .day-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      min-height: 18px;
+    }
+
+    .day-num {
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #4D3B6B;
+      line-height: 1;
+    }
+
+    .day-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #D9468F;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ta-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      font-size: 0.76rem;
+      line-height: 1.32;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .ta-item-al {
+      color: #EF4444;
+      text-decoration: line-through;
+      text-decoration-thickness: 1.6px;
+      text-decoration-color: #EF4444;
+    }
+
+    .ta-item-normal {
+      color: #111827;
+    }
+
+    .ta-item-half {
+      color: #111827;
+    }
+
+    /* Legend */
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding-left: 6px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #111827;
+    }
+
+    .legend-swatch {
+      display: inline-block;
+      width: 56px;
+      height: 18px;
+      border-radius: 3px;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+
+    /* Responsive adjustments for mobile scrolling */
+    .calendar-scroll-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .calendar-scroll-inner {
+      min-width: 900px;
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+    }
+
+    /* Print CSS Fallback */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+      body {
+        background: #FFFFFF !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .calendar-scroll-wrap {
+        overflow: visible !important;
+        padding: 0 !important;
+      }
+      .calendar-scroll-inner {
+        min-width: 100% !important;
+      }
+      .calendar-sheet {
+        box-shadow: none !important;
+        border-radius: 12px !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        min-height: auto !important;
+        height: auto !important;
+        page-break-inside: avoid;
+        page-break-after: always;
+        margin: 0 !important;
+        padding: 18px 24px !important;
+      }
+      .calendar-sheet:last-of-type {
+        page-break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP CONTROL BAR (Hidden when printing/exporting PDF) -->
+  <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 via-pink-300 to-cyan-300 flex items-center justify-center shadow-inner">
+          <span class="text-lg font-black text-slate-800">TA</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-black text-slate-800 leading-tight">TA 暑假返工日子總覽</h1>
+            <span id="authBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+              本機儲存模式
+            </span>
+          </div>
+          <p id="statusSubtitle" class="text-xs text-slate-500 font-medium">點擊任何日期格即可即時更改 AL 或備註</p>
+        </div>
+      </div>
+
+      <!-- Month Switcher -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold">
+        <button id="btnViewJuly" onclick="setViewMode('july')" class="px-3 py-1.5 rounded-lg transition cursor-pointer">
+          7月 (July)
+        </button>
+        <button id="btnViewAugust" onclick="setViewMode('august')" class="px-3 py-1.5 rounded-lg transition cursor-pointer">
+          8月 (August)
+        </button>
+        <button id="btnViewBoth" onclick="setViewMode('both')" class="px-3 py-1.5 rounded-lg transition cursor-pointer">
+          顯示全部
+        </button>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="manualSave()" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+          儲存
+        </button>
+        <button onclick="openBulkModal()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold transition cursor-pointer">
+          批量更改 AL
+        </button>
+        <button onclick="openTAModal()" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-bold transition cursor-pointer">
+          管理 TA 名單
+        </button>
+        <button onclick="openAdminModal()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold transition cursor-pointer">
+          設定暑假日子 / 管理員
+        </button>
+        <button id="btnExportPDF" onclick="exportToPDF()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+          <span>匯出 PDF</span>
+        </button>
+        <button onclick="openHistoryModal()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold transition cursor-pointer">
+          歷史紀錄
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- MAIN CALENDARS AREA -->
+  <main class="flex-1 py-6 px-3 sm:px-6 flex flex-col gap-8 items-center">
+    <!-- July Container -->
+    <div id="julyWrapper" class="calendar-scroll-wrap">
+      <div class="calendar-scroll-inner">
+        <section id="sheetJuly" class="calendar-sheet sheet-july">
+          <!-- Organic decorative SVG shapes -->
+          <svg class="organic-blob" style="top: -40px; left: 80px; width: 420px; height: 220px;" viewBox="0 0 400 200" fill="none">
+            <path d="M20,160 C60,20 150,20 190,110 C230,200 320,170 380,40" stroke="#F6C445" stroke-width="46" stroke-linecap="round" />
+          </svg>
+          <svg class="organic-blob" style="bottom: -30px; left: -20px; width: 320px; height: 260px;" viewBox="0 0 300 250" fill="none">
+            <circle cx="80" cy="210" r="120" fill="#B59B6D" opacity="0.28" />
+          </svg>
+          <svg class="organic-blob" style="top: 40px; right: 60px; width: 280px; height: 280px;" viewBox="0 0 280 280" fill="none">
+            <path d="M40,220 C80,60 220,30 250,140 C270,220 180,260 120,200" fill="#E6AE4A" opacity="0.28" />
+          </svg>
+
+          <div class="sheet-content">
+            <!-- Left Pill Sidebar -->
+            <aside class="left-pill pill-july">
+              <div id="julyYearText" class="pill-year">2027</div>
+              <div class="pill-month-num">7</div>
+              <div class="pill-month-name">JULY</div>
+              <div class="pill-zh-title">TA暑假返工日子總覽</div>
+            </aside>
+
+            <!-- Grid Area -->
+            <div class="grid-area">
+              <div class="weekday-row">
+                <div class="weekday-pill weekday-july">SUNDAY</div>
+                <div class="weekday-pill weekday-july">MONDAY</div>
+                <div class="weekday-pill weekday-july">TUESDAY</div>
+                <div class="weekday-pill weekday-july">WEDNESDAY</div>
+                <div class="weekday-pill weekday-july">THURSDAY</div>
+                <div class="weekday-pill weekday-july">FRIDAY</div>
+                <div class="weekday-pill weekday-july">SATURDAY</div>
+              </div>
+              <div id="julyDaysGrid" class="days-grid"></div>
+              <div class="legend-bar">
+                <span>備註：</span>
+                <span class="legend-swatch" style="background-color: #E880A6;"></span>
+                <span>= 紅日；</span>
+                <span class="text-red-500 line-through font-extrabold">刪除 + 紅字</span>
+                <span>= 拎 AL</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- August Container -->
+    <div id="augustWrapper" class="calendar-scroll-wrap">
+      <div class="calendar-scroll-inner">
+        <section id="sheetAugust" class="calendar-sheet sheet-august">
+          <!-- Organic decorative SVG shapes -->
+          <svg class="organic-blob" style="top: -40px; left: 80px; width: 420px; height: 220px;" viewBox="0 0 400 200" fill="none">
+            <path d="M20,160 C60,20 150,20 190,110 C230,200 320,170 380,40" stroke="#99DCEB" stroke-width="46" stroke-linecap="round" />
+          </svg>
+          <svg class="organic-blob" style="bottom: -30px; left: -20px; width: 320px; height: 260px;" viewBox="0 0 300 250" fill="none">
+            <circle cx="80" cy="210" r="120" fill="#89C9DC" opacity="0.32" />
+          </svg>
+          <svg class="organic-blob" style="top: 40px; right: 60px; width: 280px; height: 280px;" viewBox="0 0 280 280" fill="none">
+            <path d="M40,220 C80,60 220,30 250,140 C270,220 180,260 120,200" fill="#7AC3D8" opacity="0.3" />
+          </svg>
+
+          <div class="sheet-content">
+            <!-- Left Pill Sidebar -->
+            <aside class="left-pill pill-august">
+              <div id="augustYearText" class="pill-year">2027</div>
+              <div class="pill-month-num">8</div>
+              <div class="pill-month-name">AUGUST</div>
+              <div class="pill-zh-title">TA暑假返工日子總覽</div>
+            </aside>
+
+            <!-- Grid Area -->
+            <div class="grid-area">
+              <div class="weekday-row">
+                <div class="weekday-pill weekday-august">SUNDAY</div>
+                <div class="weekday-pill weekday-august">MONDAY</div>
+                <div class="weekday-pill weekday-august">TUESDAY</div>
+                <div class="weekday-pill weekday-august">WEDNESDAY</div>
+                <div class="weekday-pill weekday-august">THURSDAY</div>
+                <div class="weekday-pill weekday-august">FRIDAY</div>
+                <div class="weekday-pill weekday-august">SATURDAY</div>
+              </div>
+              <div id="augustDaysGrid" class="days-grid"></div>
+              <div class="legend-bar">
+                <span>備註：</span>
+                <span class="legend-swatch" style="background-color: #C57FB8;"></span>
+                <span>= 紅日；</span>
+                <span class="text-red-500 line-through font-extrabold">刪除 + 紅字</span>
+                <span>= 拎 AL</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL 0: Dedicated Admin Password Unlock Modal -->
+  <div id="passwordModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+          </svg>
+          <h2 class="text-base font-black">管理員密碼驗證</h2>
+        </div>
+        <button onclick="closeModal('passwordModal')" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-white/80 font-bold cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 flex flex-col gap-3">
+        <p id="passwordModalDesc" class="text-xs font-bold text-slate-600">此功能已上鎖，請先輸入管理員密碼以繼續操作。</p>
+        <input id="unlockPasswordInput" type="password" placeholder="請輸入密碼..." class="w-full px-3.5 py-2.5 text-sm font-bold rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-400" onkeydown="if(event.key==='Enter') submitUnlockPassword()" />
+        <p id="unlockPasswordError" class="text-xs font-bold text-red-500 hidden">密碼錯誤，請再試一次！</p>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
+        <button onclick="closeModal('passwordModal')" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-200 transition cursor-pointer">取消</button>
+        <button onclick="submitUnlockPassword()" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-white shadow transition cursor-pointer">確認解鎖</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1: Day Cell Click-to-Edit Modal -->
+  <div id="dayEditModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div>
+          <h2 id="dayEditTitle" class="text-lg font-black text-slate-800">編輯日期</h2>
+          <p class="text-xs text-slate-500">更改各 TA 當日狀態、新增備註或設定紅日／特別日子</p>
+        </div>
+        <button onclick="closeModal('dayEditModal')" class="w-8 h-8 rounded-full hover:bg-slate-200 flex items-center justify-center text-slate-500 font-bold cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto flex-1 flex flex-col gap-4">
+        <!-- Event Tag & Holiday toggle -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-pink-50/60 p-3 rounded-xl border border-pink-100">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">特別日子標籤 (例如: 結業禮)</label>
+            <input id="dayEventTagInput" type="text" placeholder="留空表示無標籤" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-pink-300" />
+          </div>
+          <div class="flex items-end pb-1">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="dayIsHolidayInput" type="checkbox" class="w-4 h-4 accent-pink-500 rounded" />
+              <span class="text-sm font-bold text-pink-700">設為紅日 / 公眾假期</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- TA List for this day -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">當日 TA 狀態與備註</span>
+            <button onclick="addAllTAsWorkingToday()" class="text-xs font-bold text-indigo-600 hover:underline cursor-pointer">全部設為返工</button>
+          </div>
+          <div id="dayEditTAList" class="flex flex-col gap-2"></div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
+        <button onclick="closeModal('dayEditModal')" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-200 transition cursor-pointer">取消</button>
+        <button onclick="saveDayEdit()" class="px-5 py-2 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white shadow transition cursor-pointer">儲存變更</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Admin / Yearly Setup Modal -->
+  <div id="adminModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-amber-50">
+        <div>
+          <h2 class="text-lg font-black text-slate-800">設定暑假日子 / 管理員</h2>
+          <p class="text-xs text-amber-800">輸入放暑假及全體返工日子，自動重新產生兩張月曆</p>
+        </div>
+        <button onclick="closeModal('adminModal')" class="w-8 h-8 rounded-full hover:bg-amber-200/60 flex items-center justify-center text-slate-600 font-bold cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto flex-1 flex flex-col gap-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">7月年份</label>
+            <input id="cfgJulyYear" type="number" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">8月年份</label>
+            <input id="cfgAugustYear" type="number" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">結業禮日子</label>
+            <input id="cfgClosingDate" type="date" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">放暑假日子 (白格開始)</label>
+            <input id="cfgSummerStartDate" type="date" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">全體返工日子</label>
+          <input id="cfgAllReturnDate" type="date" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">額外紅日 / 公眾假期 (逗號分隔，例如: 2026-07-01)</label>
+          <input id="cfgHolidaysInput" type="text" placeholder="2026-07-01" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200" />
+        </div>
+
+        <div class="pt-1 flex items-center justify-between">
+          <button onclick="resetToSeedData()" class="text-xs font-bold text-red-500 hover:underline cursor-pointer">重設為預設範例資料</button>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
+        <button onclick="closeModal('adminModal')" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-200 transition cursor-pointer">取消</button>
+        <button onclick="saveAdminConfig()" class="px-5 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-white shadow transition cursor-pointer">套用並更新月曆</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Manage TA List -->
+  <div id="taModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50">
+        <div>
+          <h2 class="text-lg font-black text-slate-800">管理 TA 名單</h2>
+          <p class="text-xs text-emerald-700">新增、重新命名或移除 TA</p>
+        </div>
+        <button onclick="closeModal('taModal')" class="w-8 h-8 rounded-full hover:bg-emerald-200/60 flex items-center justify-center text-slate-600 font-bold cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto flex-1 flex flex-col gap-3">
+        <div class="flex gap-2">
+          <input id="newTANameInput" type="text" placeholder="輸入新 TA 姓名..." class="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-300" />
+          <button onclick="addNewTA()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold cursor-pointer">新增</button>
+        </div>
+        <div id="taManageList" class="flex flex-col gap-2 mt-2"></div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50 flex justify-end">
+        <button onclick="closeModal('taModal')" class="px-5 py-2 rounded-xl text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Bulk Update AL -->
+  <div id="bulkModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-indigo-50">
+        <div>
+          <h2 class="text-lg font-black text-slate-800">批量更改 AL</h2>
+          <p class="text-xs text-indigo-700">快速為指定 TA 設定連續日子的 AL 狀態</p>
+        </div>
+        <button onclick="closeModal('bulkModal')" class="w-8 h-8 rounded-full hover:bg-indigo-200/60 flex items-center justify-center text-slate-600 font-bold cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 flex flex-col gap-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">選擇 TA</label>
+          <select id="bulkTASelect" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">開始日期</label>
+            <input id="bulkStartDate" type="date" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">結束日期</label>
+            <input id="bulkEndDate" type="date" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">設定狀態</label>
+          <select id="bulkStatusSelect" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white">
+            <option value="working">全日返工</option>
+            <option value="al">全日 AL (紅字刪除線)</option>
+            <option value="am_al">上午 AL</option>
+            <option value="pm_al">下午 AL</option>
+            <option value="off">不顯示 (休假/未入職)</option>
+          </select>
+          <p class="text-[11px] text-slate-500 mt-1">※ 批量套用會自動跳過星期日及公眾假期／紅日。</p>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">自訂備註 (選填，例如: 結束合約)</label>
+          <input id="bulkNoteInput" type="text" placeholder="留空表示無特別備註" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200" />
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
+        <button onclick="closeModal('bulkModal')" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-200 cursor-pointer">取消</button>
+        <button onclick="applyBulkUpdate()" class="px-5 py-2 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow cursor-pointer">一鍵套用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: History Log Modal (Password Protected) -->
+  <div id="historyModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-rose-50">
+        <div>
+          <h2 class="text-lg font-black text-slate-800">歷史紀錄</h2>
+          <p class="text-xs text-rose-700">自動紀錄每次儲存及排期改動</p>
+        </div>
+        <button onclick="closeModal('historyModal')" class="w-8 h-8 rounded-full hover:bg-rose-200/60 flex items-center justify-center text-slate-600 font-bold cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto flex-1 flex flex-col gap-2" id="historyListContainer"></div>
+      <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
+        <button onclick="clearHistoryLogs()" class="px-4 py-2 rounded-xl text-sm font-bold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 cursor-pointer">清除歷史紀錄</button>
+        <button onclick="closeModal('historyModal')" class="px-5 py-2 rounded-xl text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase + App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. DEFAULT SEED DATA (Unified 2026 Summer Year)
+    // =========================================================================
+    const ADMIN_PASSWORD = "27585767";
+    let isAdminUnlocked = false;
+    let pendingUnlockAction = null;
+
+    function isAuthorizedAdmin() {
+      return isAdminUnlocked;
+    }
+
+    function openPasswordGate(actionName, onSuccess) {
+      pendingUnlockAction = onSuccess;
+      document.getElementById("passwordModalDesc").textContent = `「${actionName}」功能已上鎖，請先輸入管理員密碼：`;
+      document.getElementById("unlockPasswordInput").value = "";
+      document.getElementById("unlockPasswordError").classList.add("hidden");
+      openModal("passwordModal");
+      setTimeout(() => {
+        const inp = document.getElementById("unlockPasswordInput");
+        if (inp) inp.focus();
+      }, 50);
+    }
+
+    window.submitUnlockPassword = function () {
+      const val = document.getElementById("unlockPasswordInput").value.trim();
+      const errEl = document.getElementById("unlockPasswordError");
+      if (val === ADMIN_PASSWORD) {
+        isAdminUnlocked = true;
+        errEl.classList.add("hidden");
+        closeModal("passwordModal");
+        showToast("管理員已解鎖", "success");
+        if (typeof pendingUnlockAction === "function") {
+          const fn = pendingUnlockAction;
+          pendingUnlockAction = null;
+          fn();
+        }
+      } else {
+        errEl.classList.remove("hidden");
+        document.getElementById("unlockPasswordInput").focus();
+      }
+    };
+
+    function requireAdminAccess(actionName) {
+      if (isAuthorizedAdmin()) return true;
+      showToast(`功能已上鎖：請先輸入管理員密碼以${actionName}`, "error");
+      return false;
+    }
+
+    function createSeedState() {
+      return {
+        adminGmail: "",
+        config: {
+          julyYear: 2027,
+          augustYear: 2027,
+          closingDate: "2027-07-08",
+          summerStartDate: "2027-07-12",
+          allReturnDate: "2027-08-16",
+          holidays: ["2027-07-01"]
+        },
+        tas: [
+          { id: "ta_huelam", name: "曉嵐" },
+          { id: "ta_sou", name: "蘇老師" },
+          { id: "ta_szeman", name: "詩敏" },
+          { id: "ta_rachel", name: "RACHEL" },
+          { id: "ta_scarlett", name: "SCARLETT" }
+        ],
+        // overrides[dateKey] = { tag?: string, isHoliday?: boolean, isExplicitRoster?: boolean, entries: { [taId]: { status: 'working'|'al'|'am_al'|'pm_al'|'off', note?: string } } }
+        overrides: {
+          "2027-07-01": { isHoliday: true, entries: {} },
+          "2027-07-08": { tag: "結業禮", entries: {} },
+          "2027-07-12": { tag: "暑假", entries: {} },
+          "2027-08-16": { tag: "全體上班", entries: {} }
+        },
+        history: []
+      };
+    }
+
+    let appState = createSeedState();
+    let currentView = "both";
+    let editingDateKey = null;
+
+    // Firebase state
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let scheduleDocRef = null;
+    let useLocalFallback = false;
+    const STORAGE_KEY = "ta_summer_schedule_state_v3";
+    const appId = typeof __app_id !== "undefined" ? __app_id : "ta-summer-schedule";
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          appState = JSON.parse(raw);
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function setAuthBadge(text) {
+      const badge = document.getElementById("authBadge");
+      if (badge) badge.textContent = text;
+    }
+
+    // Initialize Firebase safely if provided by environment
+    async function initFirebase() {
+      loadLocalState();
+      renderAll();
+
+      try {
+        if (typeof __firebase_config === "undefined") {
+          useLocalFallback = true;
+          document.getElementById("statusSubtitle").textContent = "已啟用本機儲存模式（點擊任何日期即可編輯）";
+          setAuthBadge("本機儲存模式");
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+        if (!currentUser) {
+          useLocalFallback = true;
+          setAuthBadge("本機儲存模式");
+          return;
+        }
+
+        scheduleDocRef = doc(db, "artifacts", appId, "public", "data", "ta_schedule", "main");
+
+        onSnapshot(
+          scheduleDocRef,
+          (snap) => {
+            if (snap.exists()) {
+              appState = snap.data();
+              saveLocalState();
+              renderAll();
+              document.getElementById("statusSubtitle").textContent = "已連接雲端同步（點擊日期即時儲存並同步）";
+              setAuthBadge("已連接雲端");
+            } else {
+              // Seed cloud once
+              persistState();
+            }
+          },
+          () => {
+            useLocalFallback = true;
+            document.getElementById("statusSubtitle").textContent = "雲端權限受限，已自動切換為本機儲存模式";
+            setAuthBadge("本機儲存模式");
+          }
+        );
+      } catch (err) {
+        useLocalFallback = true;
+        document.getElementById("statusSubtitle").textContent = "已自動切換為本機儲存模式（點擊日期即可編輯）";
+        setAuthBadge("本機儲存模式");
+      }
+    }
+
+    async function persistState() {
+      saveLocalState();
+      if (useLocalFallback || !scheduleDocRef || !currentUser) return;
+      try {
+        await setDoc(scheduleDocRef, appState);
+      } catch (err) {
+        useLocalFallback = true;
+        document.getElementById("statusSubtitle").textContent = "已自動切換為本機儲存模式（資料已保存在此瀏覽器）";
+        setAuthBadge("本機儲存模式");
+      }
+    }
+
+    // =========================================================================
+    // 2. HELPERS
+    // =========================================================================
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function toDateKey(year, month1Based, day) {
+      return `${year}-${pad2(month1Based)}-${pad2(day)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function addHistoryLog(actionText) {
+      if (!Array.isArray(appState.history)) {
+        appState.history = [];
+      }
+      const now = new Date();
+      const timeStr = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+      appState.history.unshift({
+        id: "log_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        time: timeStr,
+        action: actionText
+      });
+      // Keep latest 100 logs
+      if (appState.history.length > 100) {
+        appState.history = appState.history.slice(0, 100);
+      }
+    }
+
+    function showToast(msg, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      const colors = {
+        info: "bg-slate-900 text-white",
+        success: "bg-emerald-600 text-white",
+        error: "bg-red-600 text-white"
+      };
+      el.className = `px-4 py-2.5 rounded-xl text-sm font-bold shadow-lg transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(8px)";
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    // Default roster for a given date if not explicitly overridden
+    function getEffectiveEntries(year, month, day) {
+      const dateKey = toDateKey(year, month, day);
+      const d = new Date(year, month - 1, day);
+      const dow = d.getDay(); // 0=Sun..6=Sat
+      const override = appState.overrides[dateKey] || {};
+      const customEntries = override.entries || {};
+
+      const isHoliday =
+        dow === 0 ||
+        Boolean(override.isHoliday) ||
+        (appState.config.holidays || []).includes(dateKey);
+
+      // If Sunday/Holiday, return only explicit overrides (usually empty)
+      if (isHoliday && Object.keys(customEntries).length === 0) {
+        return [];
+      }
+
+      const result = [];
+
+      // If the user saved this day via Day Edit Modal (isExplicitRoster === true), use exact roster
+      if (override.isExplicitRoster) {
+        for (const ta of appState.tas) {
+          const e = customEntries[ta.id];
+          if (e && e.status !== "off") {
+            result.push({ ta, status: e.status, note: e.note || "" });
+          }
+        }
+        return result;
+      }
+
+      // Saturdays only show explicitly assigned TAs
+      if (dow === 6) {
+        for (const ta of appState.tas) {
+          const e = customEntries[ta.id];
+          if (e && e.status !== "off") {
+            result.push({ ta, status: e.status, note: e.note || "" });
+          }
+        }
+        return result;
+      }
+
+      // Default weekday rosters merged with any partial custom overrides
+      const defaultJulyWeekdays = ["ta_huelam", "ta_rachel", "ta_scarlett", "ta_szeman", "ta_hannah"];
+      // Default weekday rosters: all 5 default TAs working full day
+      const defaultIds = appState.tas.map((t) => t.id);
+      const used = new Set();
+
+      for (const id of defaultIds) {
+        const ta = appState.tas.find((t) => t.id === id);
+        if (!ta) continue;
+        used.add(id);
+        const e = customEntries[id] || { status: "working", note: "" };
+        if (e.status !== "off") {
+          result.push({ ta, status: e.status, note: e.note || "" });
+        }
+      }
+
+      // Append any extra TA overridden to show up on this day
+      for (const ta of appState.tas) {
+        if (used.has(ta.id)) continue;
+        const e = customEntries[ta.id];
+        if (e && e.status !== "off") {
+          result.push({ ta, status: e.status, note: e.note || "" });
+        }
+      }
+
+      return result;
+    }
+
+    function formatTALabel(taName, status, note) {
+      if (status === "al") {
+        return { text: `${taName} (AL)${note ? " " + note : ""}`, cls: "ta-item-al" };
+      }
+      if (status === "am_al") {
+        return { text: `${taName} (上午AL)${note ? " " + note : ""}`, cls: "ta-item-half" };
+      }
+      if (status === "pm_al") {
+        return { text: `${taName} (下午AL)${note ? " " + note : ""}`, cls: "ta-item-half" };
+      }
+      return { text: `${taName}${note ? " " + note : ""}`, cls: "ta-item-normal" };
+    }
+
+    // =========================================================================
+    // 3. RENDERING
+    // =========================================================================
+    function renderMonth(year, month, gridId, theme) {
+      const grid = document.getElementById(gridId);
+      grid.innerHTML = "";
+
+      const firstDay = new Date(year, month - 1, 1);
+      const startDow = firstDay.getDay(); // 0 (Sun) - 6 (Sat)
+      const daysInMonth = new Date(year, month, 0).getDate();
+
+      // Calculate total cells to fill complete rows (35 or 42)
+      const totalUsed = startDow + daysInMonth;
+      const totalCells = Math.ceil(totalUsed / 7) * 7;
+
+      const summerStart = appState.config.summerStartDate || "";
+      const closingDate = appState.config.closingDate || "";
+      const allReturnDate = appState.config.allReturnDate || "";
+
+      for (let i = 0; i < totalCells; i++) {
+        const dayNum = i - startDow + 1;
+        const cell = document.createElement("div");
+
+        if (dayNum < 1 || dayNum > daysInMonth) {
+          cell.className = `day-card ${theme === "july" ? "day-empty-july" : "day-empty-august"}`;
+          grid.appendChild(cell);
+          continue;
+        }
+
+        const dateKey = toDateKey(year, month, dayNum);
+        const dow = i % 7;
+        const override = appState.overrides[dateKey] || {};
+        const isHoliday =
+          dow === 0 ||
+          Boolean(override.isHoliday) ||
+          (appState.config.holidays || []).includes(dateKey);
+
+        // Determine card background color
+        let bgClass = "";
+        if (isHoliday) {
+          bgClass = theme === "july" ? "day-holiday-july" : "day-holiday-august";
+        } else if (theme === "july" && summerStart && dateKey < summerStart) {
+          bgClass = "day-presummer-july";
+        } else {
+          bgClass = theme === "july" ? "day-work-july" : "day-work-august";
+        }
+
+        cell.className = `day-card clickable ${bgClass}`;
+        cell.onclick = () => openDayEditModal(year, month, dayNum);
+
+        // Header: Date number + event tag
+        const header = document.createElement("div");
+        header.className = "day-header";
+
+        const numEl = document.createElement("span");
+        numEl.className = "day-num";
+        numEl.textContent = String(dayNum);
+        header.appendChild(numEl);
+
+        let tagText = override.tag || "";
+        if (!tagText) {
+          if (dateKey === closingDate) tagText = "結業禮";
+          else if (dateKey === summerStart) tagText = "暑假";
+          else if (dateKey === allReturnDate) tagText = "全體上班";
+        }
+        if (tagText) {
+          const tagEl = document.createElement("span");
+          tagEl.className = "day-tag";
+          tagEl.textContent = tagText;
+          header.appendChild(tagEl);
+        }
+
+        cell.appendChild(header);
+
+        // TA list
+        const entries = getEffectiveEntries(year, month, dayNum);
+        if (entries.length > 0) {
+          const listEl = document.createElement("div");
+          listEl.className = "ta-list";
+          for (const item of entries) {
+            const { text, cls } = formatTALabel(item.ta.name, item.status, item.note);
+            const row = document.createElement("div");
+            row.className = cls;
+            row.textContent = text;
+            listEl.appendChild(row);
+          }
+          cell.appendChild(listEl);
+        }
+
+        grid.appendChild(cell);
+      }
+    }
+
+    function renderAll() {
+      document.getElementById("julyYearText").textContent = appState.config.julyYear;
+      document.getElementById("augustYearText").textContent = appState.config.augustYear;
+
+      renderMonth(appState.config.julyYear, 7, "julyDaysGrid", "july");
+      renderMonth(appState.config.augustYear, 8, "augustDaysGrid", "august");
+      updateViewButtons();
+    }
+
+    function updateViewButtons() {
+      const btnJ = document.getElementById("btnViewJuly");
+      const btnA = document.getElementById("btnViewAugust");
+      const btnB = document.getElementById("btnViewBoth");
+      const julyW = document.getElementById("julyWrapper");
+      const augW = document.getElementById("augustWrapper");
+
+      [btnJ, btnA, btnB].forEach((b) => {
+        b.className = "px-3 py-1.5 rounded-lg transition cursor-pointer text-slate-600 hover:bg-white/70";
+      });
+
+      if (currentView === "july") {
+        btnJ.className = "px-3 py-1.5 rounded-lg transition cursor-pointer bg-white text-slate-900 shadow-sm";
+        julyW.classList.remove("hidden");
+        augW.classList.add("hidden");
+      } else if (currentView === "august") {
+        btnA.className = "px-3 py-1.5 rounded-lg transition cursor-pointer bg-white text-slate-900 shadow-sm";
+        julyW.classList.add("hidden");
+        augW.classList.remove("hidden");
+      } else {
+        btnB.className = "px-3 py-1.5 rounded-lg transition cursor-pointer bg-white text-slate-900 shadow-sm";
+        julyW.classList.remove("hidden");
+        augW.classList.remove("hidden");
+      }
+    }
+
+    window.setViewMode = function (mode) {
+      currentView = mode;
+      updateViewButtons();
+    };
+
+    // =========================================================================
+    // 4. MODALS & INTERACTIONS
+    // =========================================================================
+    window.closeModal = function (id) {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    };
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+
+    // Day Edit Modal
+    window.openDayEditModal = function (year, month, day) {
+      editingDateKey = toDateKey(year, month, day);
+      const override = appState.overrides[editingDateKey] || {};
+      const dowNames = ["日", "一", "二", "三", "四", "五", "六"];
+      const dow = new Date(year, month - 1, day).getDay();
+
+      document.getElementById("dayEditTitle").textContent = `${year}年 ${month}月 ${day}日 (星期${dowNames[dow]})`;
+      document.getElementById("dayEventTagInput").value = override.tag || "";
+      document.getElementById("dayIsHolidayInput").checked =
+        Boolean(override.isHoliday) || (appState.config.holidays || []).includes(editingDateKey);
+
+      const listContainer = document.getElementById("dayEditTAList");
+      listContainer.innerHTML = "";
+
+      const effective = getEffectiveEntries(year, month, day);
+      const effMap = new Map(effective.map((x) => [x.ta.id, x]));
+
+      for (const ta of appState.tas) {
+        const cur = effMap.get(ta.id) || { status: "off", note: "" };
+        const row = document.createElement("div");
+        row.className = "flex flex-wrap sm:flex-nowrap items-center gap-2 p-2 rounded-xl border border-slate-200 bg-white";
+        row.innerHTML = `
+          <span class="w-24 font-bold text-sm text-slate-800 truncate">${escapeHtml(ta.name)}</span>
+          <select data-ta-status="${escapeHtml(ta.id)}" class="px-2 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-slate-50">
+            <option value="working" ${cur.status === "working" ? "selected" : ""}>返工</option>
+            <option value="al" ${cur.status === "al" ? "selected" : ""}>全日 AL</option>
+            <option value="am_al" ${cur.status === "am_al" ? "selected" : ""}>上午 AL</option>
+            <option value="pm_al" ${cur.status === "pm_al" ? "selected" : ""}>下午 AL</option>
+            <option value="off" ${cur.status === "off" ? "selected" : ""}>不顯示</option>
+          </select>
+          <input data-ta-note="${escapeHtml(ta.id)}" type="text" value="${escapeHtml(cur.note || "")}" placeholder="備註 (例: 結束合約)" class="flex-1 min-w-[110px] px-2.5 py-1.5 text-xs rounded-lg border border-slate-200" />
+        `;
+        listContainer.appendChild(row);
+      }
+
+      openModal("dayEditModal");
+    };
+
+    window.addAllTAsWorkingToday = function () {
+      document.querySelectorAll("[data-ta-status]").forEach((sel) => {
+        sel.value = "working";
+      });
+    };
+
+    window.saveDayEdit = async function () {
+      if (!editingDateKey) return;
+      const tag = document.getElementById("dayEventTagInput").value.trim();
+      const isHoliday = document.getElementById("dayIsHolidayInput").checked;
+
+      const entries = {};
+      for (const ta of appState.tas) {
+        const statusSel = document.querySelector(`[data-ta-status="${ta.id}"]`);
+        const noteInp = document.querySelector(`[data-ta-note="${ta.id}"]`);
+        entries[ta.id] = {
+          status: statusSel ? statusSel.value : "off",
+          note: noteInp ? noteInp.value.trim() : ""
+        };
+      }
+
+      appState.overrides[editingDateKey] = {
+        tag,
+        isHoliday,
+        isExplicitRoster: true,
+        entries
+      };
+
+      addHistoryLog(`更新日期 ${editingDateKey}${tag ? `（標籤：${tag}）` : ""}${isHoliday ? "［紅日］" : ""}`);
+      renderAll();
+      closeModal("dayEditModal");
+      await persistState();
+      showToast(`已更新 ${editingDateKey}`, "success");
+    };
+
+    // Admin Modal
+    function showAdminModalContent() {
+      document.getElementById("cfgJulyYear").value = appState.config.julyYear;
+      document.getElementById("cfgAugustYear").value = appState.config.augustYear;
+      document.getElementById("cfgClosingDate").value = appState.config.closingDate || "";
+      document.getElementById("cfgSummerStartDate").value = appState.config.summerStartDate || "";
+      document.getElementById("cfgAllReturnDate").value = appState.config.allReturnDate || "";
+      document.getElementById("cfgHolidaysInput").value = (appState.config.holidays || []).join(", ");
+      openModal("adminModal");
+    }
+
+    window.openAdminModal = function () {
+      if (!isAuthorizedAdmin()) {
+        openPasswordGate("設定暑假日子 / 管理員", showAdminModalContent);
+        return;
+      }
+      showAdminModalContent();
+    };
+
+    window.saveAdminConfig = async function () {
+      if (!isAuthorizedAdmin()) {
+        openPasswordGate("設定暑假日子 / 管理員", showAdminModalContent);
+        return;
+      }
+      appState.config.julyYear = Number(document.getElementById("cfgJulyYear").value) || 2027;
+      appState.config.augustYear = Number(document.getElementById("cfgAugustYear").value) || 2027;
+      appState.config.closingDate = document.getElementById("cfgClosingDate").value;
+      appState.config.summerStartDate = document.getElementById("cfgSummerStartDate").value;
+      appState.config.allReturnDate = document.getElementById("cfgAllReturnDate").value;
+      const holidaysRaw = document.getElementById("cfgHolidaysInput").value;
+      appState.config.holidays = holidaysRaw
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      addHistoryLog(`更新年度設定：${appState.config.julyYear}年7月 / ${appState.config.augustYear}年8月`);
+      renderAll();
+      closeModal("adminModal");
+      await persistState();
+      showToast("年度暑假設定已套用！", "success");
+    };
+
+    window.resetToSeedData = async function () {
+      if (!requireAdminAccess("重設預設資料")) return;
+      appState = createSeedState();
+      addHistoryLog("重設為預設範例資料（2027年7–8月，5位TA全日返工）");
+      renderAll();
+      closeModal("adminModal");
+      await persistState();
+      showToast("已重設為預設範例資料", "info");
+    };
+
+    // TA Management Modal
+    function renderTAManageList() {
+      const wrap = document.getElementById("taManageList");
+      wrap.innerHTML = "";
+      for (const ta of appState.tas) {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-2 p-2 rounded-xl border border-slate-200 bg-slate-50";
+        row.innerHTML = `
+          <input type="text" value="${escapeHtml(ta.name)}" data-rename-ta="${escapeHtml(ta.id)}" class="flex-1 px-2.5 py-1.5 text-sm font-bold rounded-lg border border-slate-200 bg-white" />
+          <button onclick="renameTA('${escapeHtml(ta.id)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer">改名</button>
+          <button onclick="removeTA('${escapeHtml(ta.id)}')" class="px-2.5 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold cursor-pointer">刪除</button>
+        `;
+        wrap.appendChild(row);
+      }
+    }
+
+    window.openTAModal = function () {
+      if (!isAuthorizedAdmin()) {
+        openPasswordGate("管理 TA 名單", () => {
+          renderTAManageList();
+          openModal("taModal");
+        });
+        return;
+      }
+      renderTAManageList();
+      openModal("taModal");
+    };
+
+    window.addNewTA = async function () {
+      if (!requireAdminAccess("新增 TA")) return;
+      const inp = document.getElementById("newTANameInput");
+      const name = inp.value.trim();
+      if (!name) return;
+      appState.tas.push({ id: "ta_" + Date.now(), name });
+      addHistoryLog(`新增 TA：${name}`);
+      inp.value = "";
+      renderTAManageList();
+      renderAll();
+      await persistState();
+      showToast(`已新增 ${name}`, "success");
+    };
+
+    window.renameTA = async function (id) {
+      if (!requireAdminAccess("修改 TA 姓名")) return;
+      const inp = document.querySelector(`[data-rename-ta="${id}"]`);
+      const name = inp ? inp.value.trim() : "";
+      if (!name) return;
+      const ta = appState.tas.find((t) => t.id === id);
+      if (ta) {
+        const oldName = ta.name;
+        ta.name = name;
+        addHistoryLog(`修改 TA 姓名：${oldName} → ${name}`);
+        renderAll();
+        await persistState();
+        showToast("已更新姓名", "success");
+      }
+    };
+
+    window.removeTA = async function (id) {
+      if (!requireAdminAccess("移除 TA")) return;
+      const target = appState.tas.find((t) => t.id === id);
+      appState.tas = appState.tas.filter((t) => t.id !== id);
+      // Clean up orphaned entries in overrides
+      for (const dateKey of Object.keys(appState.overrides || {})) {
+        if (appState.overrides[dateKey]?.entries && id in appState.overrides[dateKey].entries) {
+          delete appState.overrides[dateKey].entries[id];
+        }
+      }
+      addHistoryLog(`移除 TA：${target ? target.name : id}`);
+      renderTAManageList();
+      renderAll();
+      await persistState();
+      showToast("已移除 TA", "info");
+    };
+
+    // Bulk Update Modal
+    window.openBulkModal = function () {
+      const sel = document.getElementById("bulkTASelect");
+      sel.innerHTML = appState.tas
+        .map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`)
+        .join("");
+      document.getElementById("bulkStartDate").value = `${appState.config.augustYear}-08-02`;
+      document.getElementById("bulkEndDate").value = `${appState.config.augustYear}-08-06`;
+      document.getElementById("bulkNoteInput").value = "";
+      openModal("bulkModal");
+    };
+
+    window.applyBulkUpdate = async function () {
+      const taId = document.getElementById("bulkTASelect").value;
+      const startStr = document.getElementById("bulkStartDate").value;
+      const endStr = document.getElementById("bulkEndDate").value;
+      const status = document.getElementById("bulkStatusSelect").value;
+      const note = document.getElementById("bulkNoteInput").value.trim();
+
+      if (!taId || !startStr || !endStr || startStr > endStr) {
+        showToast("請選擇有效的日期範圍", "error");
+        return;
+      }
+
+      const start = new Date(startStr + "T00:00:00");
+      const end = new Date(endStr + "T00:00:00");
+      let count = 0;
+      let skipped = 0;
+
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        const y = d.getFullYear();
+        const m = d.getMonth() + 1;
+        const day = d.getDate();
+        const dow = d.getDay();
+        const key = toDateKey(y, m, day);
+
+        const override = appState.overrides[key] || {};
+        const isHoliday =
+          dow === 0 ||
+          Boolean(override.isHoliday) ||
+          (appState.config.holidays || []).includes(key);
+
+        // Automatically skip Sundays and Public Holidays
+        if (isHoliday) {
+          skipped++;
+          continue;
+        }
+
+        if (!appState.overrides[key]) {
+          // Initialize from effective entries so other TAs stay intact
+          const eff = getEffectiveEntries(y, m, day);
+          const entries = {};
+          for (const item of eff) {
+            entries[item.ta.id] = { status: item.status, note: item.note || "" };
+          }
+          appState.overrides[key] = { isExplicitRoster: true, entries };
+        }
+        if (!appState.overrides[key].entries) {
+          appState.overrides[key].entries = {};
+        }
+        appState.overrides[key].entries[taId] = { status, note };
+        count++;
+      }
+
+      const taObj = appState.tas.find((t) => t.id === taId);
+      const statusLabelMap = {
+        working: "全日返工",
+        al: "全日 AL",
+        am_al: "上午 AL",
+        pm_al: "下午 AL",
+        off: "不顯示"
+      };
+      addHistoryLog(
+        `批量更改 ${taObj ? taObj.name : ""}：${startStr} 至 ${endStr} 設為「${statusLabelMap[status] || status}」（已更新 ${count} 日，略過 ${skipped} 日紅日／星期日）`
+      );
+
+      renderAll();
+      closeModal("bulkModal");
+      await persistState();
+      showToast(`已批量更新 ${count} 日${skipped > 0 ? `（自動略過 ${skipped} 日星期日／紅日）` : ""}`, "success");
+    };
+
+    // Manual Save Button
+    window.manualSave = async function () {
+      addHistoryLog("手動儲存排期資料");
+      await persistState();
+      showToast("已儲存並同步！", "success");
+    };
+
+    // History Log Modal (Password Protected)
+    function renderHistoryList() {
+      const container = document.getElementById("historyListContainer");
+      const logs = Array.isArray(appState.history) ? appState.history : [];
+      if (logs.length === 0) {
+        container.innerHTML = `<div class="text-center text-sm font-bold text-slate-400 py-8">暫無歷史紀錄</div>`;
+        return;
+      }
+      container.innerHTML = logs
+        .map(
+          (log) => `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-col gap-1">
+            <span class="text-[11px] font-bold text-slate-400">${escapeHtml(log.time)}</span>
+            <span class="text-sm font-bold text-slate-800">${escapeHtml(log.action)}</span>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    window.openHistoryModal = function () {
+      if (!isAuthorizedAdmin()) {
+        openPasswordGate("歷史紀錄", () => {
+          renderHistoryList();
+          openModal("historyModal");
+        });
+        return;
+      }
+      renderHistoryList();
+      openModal("historyModal");
+    };
+
+    window.clearHistoryLogs = async function () {
+      if (!requireAdminAccess("清除歷史紀錄")) return;
+      appState.history = [];
+      renderHistoryList();
+      await persistState();
+      showToast("已清除所有歷史紀錄", "info");
+    };
+
+    // =========================================================================
+    // 5. PDF EXPORT (Landscape A4, exact colors preserved)
+    // =========================================================================
+    window.exportToPDF = async function () {
+      const btn = document.getElementById("btnExportPDF");
+      const origHTML = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span>匯出中...</span>`;
+
+      const prevView = currentView;
+      const julyW = document.getElementById("julyWrapper");
+      const augW = document.getElementById("augustWrapper");
+
+      try {
+        // Temporarily show both so html2canvas can capture both cleanly
+        julyW.classList.remove("hidden");
+        augW.classList.remove("hidden");
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: "landscape",
+          unit: "mm",
+          format: "a4"
+        });
+
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+
+        const sheetJuly = document.getElementById("sheetJuly");
+        const canvasJuly = await html2canvas(sheetJuly, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#FCD95B"
+        });
+        const imgJuly = canvasJuly.toDataURL("image/png");
+        pdf.addImage(imgJuly, "PNG", 0, 0, pageWidth, pageHeight);
+
+        pdf.addPage("a4", "landscape");
+        const sheetAugust = document.getElementById("sheetAugust");
+        const canvasAugust = await html2canvas(sheetAugust, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#C8F1FA"
+        });
+        const imgAugust = canvasAugust.toDataURL("image/png");
+        pdf.addImage(imgAugust, "PNG", 0, 0, pageWidth, pageHeight);
+
+        const yearLabel =
+          appState.config.julyYear === appState.config.augustYear
+            ? `${appState.config.julyYear}`
+            : `${appState.config.julyYear}-${appState.config.augustYear}`;
+
+        pdf.save(`TA_暑假返工日子總覽_${yearLabel}.pdf`);
+        showToast("PDF 已成功匯出！", "success");
+      } catch (err) {
+        console.error("PDF export error:", err);
+        showToast("正在開啟系統列印視窗作為替代...", "info");
+        window.print();
+      } finally {
+        currentView = prevView;
+        updateViewButtons();
+        btn.disabled = false;
+        btn.innerHTML = origHTML;
+      }
+    };
+
+    // Start app
+    renderAll();
+    initFirebase();
+  </script>
+</body>
+</html>
